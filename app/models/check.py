@@ -83,7 +83,7 @@ class Check(Base):
     
     # Status - Enum with default 'active'
     status: Mapped[CheckStatus] = mapped_column(
-        Enum(CheckStatus, name="check_status", native_enum=True),
+        Enum(CheckStatus, name="check_status", values_callable=lambda x: [e.value for e in x]),
         default=CheckStatus.ACTIVE,
         nullable=False,
         comment="Статус чека"

@@ -19,13 +19,8 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    # Create enum type for check status
-    check_status_enum = postgresql.ENUM(
-        'active', 'expired', 'blocked',
-        name='check_status',
-        create_type=True
-    )
-    check_status_enum.create(op.get_bind(), checkfirst=True)
+    # Create enum type for check status (create separately to avoid issues)
+    op.execute("CREATE TYPE check_status AS ENUM ('active', 'expired', 'blocked')")
     
     # Create checks table
     op.create_table(
@@ -38,7 +33,7 @@ def upgrade() -> None:
         sa.Column('balance', sa.Numeric(precision=10, scale=2), nullable=False,
                   server_default='0.00',
                   comment='Баланс в тенге'),
-        sa.Column('status', check_status_enum, nullable=False,
+        sa.Column('status', postgresql.ENUM('active', 'expired', 'blocked', name='check_status', create_type=False), nullable=False,
                   server_default='active',
                   comment='Статус чека'),
         sa.Column('created_at', sa.DateTime(timezone=True), nullable=False,
