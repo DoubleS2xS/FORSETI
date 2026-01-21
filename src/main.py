@@ -1,15 +1,13 @@
 from fastapi import FastAPI, Depends
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+import uvicorn
 
-from app.config import get_settings
-from app.database import get_db
-from app.models.check import Check
-
-settings = get_settings()
+from core.models.database import db_helper
+from core.models.check import Check
+from core.config import settings
 
 app = FastAPI(
-    title=settings.app_name,
     description="Система управления компьютерным клубом",
     version="0.1.0",
 )
@@ -26,7 +24,7 @@ async def health_check():
 
 
 @app.get("/api/checks")
-async def get_all_checks(db: AsyncSession = Depends(get_db)):
+async def get_all_checks(db: AsyncSession = Depends(db_helper.session_getter)):
     """Получить все чеки в JSON формате."""
     result = await db.execute(select(Check).order_by(Check.check_number))
     checks = result.scalars().all()
@@ -49,14 +47,14 @@ async def get_all_checks(db: AsyncSession = Depends(get_db)):
 
 
 @app.get("/api/checks/{check_number}")
-async def get_check_by_number(check_number: str, db: AsyncSession = Depends(get_db)):
+async def get_check_by_number(check_number: str, db: AsyncSession = Depends(db_helper.session_getter)):
     """Получить чек по номеру."""
     result = await db.execute(select(Check).where(Check.check_number == check_number))
     check = result.scalar_one_or_none()
-    
+
     if not check:
         return {"error": "Check not found", "check_number": check_number}
-    
+
     return {
         "id": str(check.id),
         "check_number": check.check_number,
@@ -67,3 +65,12 @@ async def get_check_by_number(check_number: str, db: AsyncSession = Depends(get_
         "last_login_at": check.last_login_at.isoformat() if check.last_login_at else None,
         "expires_at": check.expires_at.isoformat() if check.expires_at else None,
     }
+
+
+if __name__ == "__main__":
+    uvicorn.run(
+        "main:main_app",
+        reload=True,
+        host=settings.run.host,
+        port=settings.run.port,
+    )

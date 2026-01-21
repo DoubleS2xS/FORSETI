@@ -15,9 +15,8 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
 
-from app.config import get_settings
-from app.models.check import Check, CheckStatus
-
+import os
+from core.models.check import Check, CheckStatus
 
 def generate_check_number() -> str:
     """Генерирует случайный номер чека (8-12 символов)."""
@@ -55,12 +54,10 @@ async def seed_checks(session: AsyncSession) -> list[Check]:
 
 async def main():
     """Основная функция seed скрипта."""
-    settings = get_settings()
-    
     print("🌱 Запуск seed скрипта...")
-    print(f"📦 База данных: {settings.database_url.split('@')[1]}")  # Без пароля
+    print(f"📦 База данных: {os.getenv("APP_CONFIG__DB__URL").split('@')[1]}")  # Без пароля
     
-    engine = create_async_engine(settings.database_url, echo=False)
+    engine = create_async_engine(os.getenv("APP_CONFIG__DB__URL"), echo=False)
     async_session = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
     
     async with async_session() as session:

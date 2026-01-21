@@ -3,11 +3,10 @@ Tests for Check model.
 """
 import uuid
 from decimal import Decimal
-from datetime import datetime
 
 import pytest
 
-from app.models.check import Check, CheckStatus
+from core.models.check import Check, CheckStatus
 
 
 class TestCheckModel:
